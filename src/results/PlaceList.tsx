@@ -12,16 +12,19 @@ export type PlaceListProps = {
   status: PlaceListStatus
   places: NearbyPlace[]
   total: number | null
+  googlePlacesApiCalls?: number
 }
 
 const panel = 'rounded-xl border border-border bg-surface p-4'
 const heading = 'mb-2 text-lg font-semibold tracking-tight text-heading'
 
-function mapsSearchUrl(address: string): string {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
+function mapsSearchUrl(id: string, address: string, name?: string): string {
+  const query = [name?.trim(), address].filter(Boolean).join(', ')
+  const params = new URLSearchParams({ api: '1', query, query_place_id: id })
+  return `https://www.google.com/maps/search/?${params}`
 }
 
-export function PlaceList({ status, places, total }: PlaceListProps) {
+export function PlaceList({ status, places, total, googlePlacesApiCalls }: PlaceListProps) {
   if (status === 'idle') {
     return (
       <section className={panel} aria-live="polite">
@@ -74,6 +77,11 @@ export function PlaceList({ status, places, total }: PlaceListProps) {
   }
 
   const count = total ?? places.length
+  const apiCallCount = googlePlacesApiCalls === undefined ? null : (
+    <p className="text-muted">
+      {googlePlacesApiCalls} Google Places API {googlePlacesApiCalls === 1 ? 'call' : 'calls'}
+    </p>
+  )
 
   if (places.length === 0) {
     return (
@@ -81,6 +89,7 @@ export function PlaceList({ status, places, total }: PlaceListProps) {
         <h2 className={heading}>Results</h2>
         <p className="text-muted">No places found in this area.</p>
         <p className="text-muted">{count} results</p>
+        {apiCallCount}
       </section>
     )
   }
@@ -91,6 +100,7 @@ export function PlaceList({ status, places, total }: PlaceListProps) {
       <p className="text-muted">
         {count} {count === 1 ? 'place' : 'places'}
       </p>
+      {apiCallCount}
       <ul className="mt-3 grid max-h-72 list-none gap-3 overflow-auto p-0 md:max-h-96">
         {places.map((place) => (
           <li key={place.id}>
@@ -108,7 +118,7 @@ export function PlaceList({ status, places, total }: PlaceListProps) {
                 {place.address ? (
                   <a
                     className="text-accent"
-                    href={mapsSearchUrl(place.address)}
+                    href={mapsSearchUrl(place.id, place.address, place.name)}
                     target="_blank"
                     rel="noreferrer"
                   >

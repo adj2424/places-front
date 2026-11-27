@@ -1,6 +1,6 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 import { findPlaces } from './places/find-places-client'
-import type { FindPlacesRequest, NearbyPlace } from './places/types'
+import type { FindPlacesRequest, FindPlacesResponse } from './places/types'
 import { geocodeAddress } from './map/display-geocode'
 import type { LatLng } from './map/display-geocode'
 import { SearchForm } from './search/SearchForm'
@@ -33,8 +33,7 @@ export default function App() {
     nominatimMissed: false,
   })
   const [status, setStatus] = useState<PlaceListStatus>('idle')
-  const [places, setPlaces] = useState<NearbyPlace[]>([])
-  const [total, setTotal] = useState<number | null>(null)
+  const [results, setResults] = useState<FindPlacesResponse | null>(null)
   const [origin, setOrigin] = useState<LatLng | null>(null)
   const [radiusMeters, setRadiusMeters] = useState(DEFAULT_RADIUS_METERS)
   const [mapNotice, setMapNotice] = useState<string | null>(null)
@@ -56,8 +55,7 @@ export default function App() {
       placesOk: null,
       nominatimMissed: false,
     }
-    setPlaces([])
-    setTotal(null)
+    setResults(null)
     setStatus('loading')
     setRadiusMeters(body.radiusMeters)
     setMapNotice(null)
@@ -87,8 +85,6 @@ export default function App() {
 
     if (!result.ok) {
       searchFlags.current.placesOk = false
-      setPlaces([])
-      setTotal(null)
       setStatus(
         result.kind === 'invalid'
           ? 'invalid'
@@ -101,8 +97,7 @@ export default function App() {
     }
 
     searchFlags.current.placesOk = true
-    setPlaces(result.data.places)
-    setTotal(result.data.total)
+    setResults(result.data)
     setStatus('success')
     showMapMissNoticeIfSearchSucceeded(generation)
   }
@@ -139,7 +134,12 @@ export default function App() {
         >
           <SearchAreaMap origin={origin} radiusMeters={radiusMeters} />
         </Suspense>
-        <PlaceList status={status} places={places} total={total} />
+        <PlaceList
+          status={status}
+          places={results?.places ?? []}
+          total={results?.total ?? null}
+          googlePlacesApiCalls={results?.googlePlacesApiCalls}
+        />
       </div>
     </div>
   )

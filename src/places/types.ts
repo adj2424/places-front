@@ -10,6 +10,7 @@ export type NearbyPlace = {
 export type FindPlacesResponse = {
   places: NearbyPlace[]
   total: number
+  googlePlacesApiCalls?: number
 }
 
 export type CoordinatesSearch = {

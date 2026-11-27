@@ -83,7 +83,11 @@ export async function findPlaces(
       return { ok: false, kind: 'retryable' }
     }
 
-    const { places, total } = payload as { places?: unknown; total?: unknown }
+    const { places, total, googlePlacesApiCalls } = payload as {
+      places?: unknown
+      total?: unknown
+      googlePlacesApiCalls?: unknown
+    }
     if (!Array.isArray(places) || typeof total !== 'number') {
       return { ok: false, kind: 'retryable' }
     }
@@ -91,7 +95,15 @@ export async function findPlaces(
       return { ok: false, kind: 'retryable' }
     }
 
-    return { ok: true, data: { places, total } }
+    const data = { places, total }
+    if (
+      typeof googlePlacesApiCalls === 'number' &&
+      Number.isSafeInteger(googlePlacesApiCalls) &&
+      googlePlacesApiCalls >= 0
+    ) {
+      return { ok: true, data: { ...data, googlePlacesApiCalls } }
+    }
+    return { ok: true, data }
   } catch {
     return { ok: false, kind: 'retryable' }
   }
